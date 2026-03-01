@@ -1,0 +1,22 @@
+title: viewing-state-kmp
+description: A Kotlin Multiplatform library for managing common UI state transitions.
+baseurl: "/viewing-state-kmp"
+url: ""
+
+remote_theme: just-the-docs/just-the-docs
+
+color_scheme: dark
+
+aux_links:
+  "GitHub":
+    - "https://github.com/felipearpa/viewing-state-kmp"
+
+nav_sort: order
+
+heading_anchors: true
+
+permalink: pretty
+
+exclude:
+  - Gemfile
+  - Gemfile.lock

@@ -1,0 +1,338 @@
+{"0": {
+    "doc": "Getting Started",
+    "title": "Getting Started",
+    "content": " ",
+    "url": "/viewing-state-kmp/getting-started/",
+    
+    "relUrl": "/getting-started/"
+  },"1": {
+    "doc": "Getting Started",
+    "title": "Table of contents",
+    "content": ". | Installation | Basic Usage with LoadState . | ViewModel | Composable | . | Basic Usage with MutationState . | ViewModel | Composable | . | Choosing the Right State Class | . ",
+    "url": "/viewing-state-kmp/getting-started/#table-of-contents",
+    
+    "relUrl": "/getting-started/#table-of-contents"
+  },"2": {
+    "doc": "Getting Started",
+    "title": "Installation",
+    "content": "Add the JitPack repository to your settings.gradle.kts: . dependencyResolutionManagement { repositories { maven { url = uri(\"https://jitpack.io\") } } } . Then add the dependency to your build.gradle.kts: . implementation(\"com.github.felipearpa:viewing-state-kmp:main-SNAPSHOT\") . ",
+    "url": "/viewing-state-kmp/getting-started/#installation",
+    
+    "relUrl": "/getting-started/#installation"
+  },"3": {
+    "doc": "Getting Started",
+    "title": "Basic Usage with LoadState",
+    "content": "LoadState is the simplest state class, managing four states: Idle, Loading, Loaded, and Failure. ViewModel . data class MyData(val id: Int, val name: String) class MyViewModel : ViewModel() { private val _state = MutableStateFlow&lt;LoadState&lt;MyData&gt;&gt;(LoadState.Idle) val state: StateFlow&lt;LoadState&lt;MyData&gt;&gt; = _state.asStateFlow() fun fetchData() { viewModelScope.launch { _state.value = LoadState.Loading try { delay(2000) val result = MyData(1, \"Hello, Android!\") _state.value = LoadState.Loaded(result) } catch (exception: Exception) { _state.value = LoadState.Failure(exception) } } } fun resetState() { _state.value = LoadState.Idle } } . Composable . @Composable fun MyScreen(viewModel: MyViewModel = viewModel()) { val viewModelState by viewModel.state.collectAsState() Column( modifier = Modifier .fillMaxSize() .padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center ) when (val state = viewModelState) { is LoadState.Idle -&gt; { Text(\"Click the button to load data.\") Button(onClick = { viewModel.fetchData() }) { Text(\"Load Data\") } } is LoadState.Loading -&gt; { CircularProgressIndicator() Text(\"Loading...\") } is LoadState.Loaded -&gt; { Text(\"Data Loaded Successfully!\") Text(\"ID: ${state().id}, Name: ${state().name}\") Button(onClick = { viewModel.resetState() }) { Text(\"Load Again\") } } is LoadState.Failure -&gt; { Text(\"Error: ${state().message}\") Button(onClick = { viewModel.fetchData() }) { Text(\"Retry\") } } } } . ",
+    "url": "/viewing-state-kmp/getting-started/#basic-usage-with-loadstate",
+    
+    "relUrl": "/getting-started/#basic-usage-with-loadstate"
+  },"4": {
+    "doc": "Getting Started",
+    "title": "Basic Usage with MutationState",
+    "content": "MutationState provides granular control over data mutations, tracking both original and updated values. ViewModel . data class UserProfile(val displayName: String) class ProfileViewModel : ViewModel() { private val _state = MutableStateFlow&lt;MutationState&lt;UserProfile&gt;&gt;( MutationState.Idle(UserProfile(\"Initial Name\")) ) val state = _state.asStateFlow() fun updateDisplayName(newName: String) { viewModelScope.launch { val currentState = _state.value val currentUserProfile = currentState.activeValue() val targetProfile = UserProfile(newName) _state.value = MutationState.Mutating(original = currentUserProfile, updated = targetProfile) try { delay(1500) if (newName.length &lt; 3) { throw IllegalArgumentException(\"Name must be at least 3 characters long.\") } _state.value = MutationState.Mutated(original = currentUserProfile, updated = targetProfile) } catch (e: Exception) { _state.value = MutationState.Failure( original = currentUserProfile, updated = targetProfile, exception = e ) } } } fun resetToIdle(initialProfile: UserProfile? = null) { val currentData = initialProfile ?: _state.value.activeValue() _state.value = MutationState.Idle(currentData) } } . Composable . @Composable fun ProfileEditScreen(viewModel: ProfileViewModel = viewModel()) { val viewModelState by viewModel.state.collectAsState() var editingName by remember { mutableStateOf(\"\") } LaunchedEffect(viewModelState) { when (val state = viewModelState) { is MutationState.Idle -&gt; editingName = state.value.displayName is MutationState.Mutated -&gt; editingName = state.updated.displayName else -&gt; {} } } Column( modifier = Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp) ) { OutlinedTextField( value = editingName, onValueChange = { editingName = it }, label = { Text(\"New Display Name\") }, isError = viewModelState.isFailure() ) Button( onClick = { viewModel.updateDisplayName(editingName) }, enabled = !viewModelState.isMutating() &amp;&amp; editingName.isNotBlank() ) { Text(\"Save Name\") } viewModelState.onFailure { _, _, exception -&gt; Text(\"Error: ${exception.message}\", color = MaterialTheme.colorScheme.error) } } } . ",
+    "url": "/viewing-state-kmp/getting-started/#basic-usage-with-mutationstate",
+    
+    "relUrl": "/getting-started/#basic-usage-with-mutationstate"
+  },"5": {
+    "doc": "Getting Started",
+    "title": "Choosing the Right State Class",
+    "content": "| Scenario | Recommended State | . | Fetching data from an API | LoadState | . | Submitting a form | SaveState | . | Editing existing data with undo capability | MutationState | . | Screen that loads data and allows edits | ResourceState | . ",
+    "url": "/viewing-state-kmp/getting-started/#choosing-the-right-state-class",
+    
+    "relUrl": "/getting-started/#choosing-the-right-state-class"
+  },"6": {
+    "doc": "API Reference",
+    "title": "API Reference",
+    "content": "The library provides four sealed classes for managing UI state transitions. | State Class | Description | . | LoadState&lt;Value&gt; | Manages states for loading data: Idle, Loading, Loaded, Failure | . | SaveState&lt;Value&gt; | Manages states for saving data: Idle, Saving, Saved, Failure | . | MutationState&lt;Value&gt; | Manages states for mutating data with original/updated tracking: Idle, Mutating, Mutated, Failure | . | ResourceState&lt;Value&gt; | Unified state machine combining loading and saving: Idle, Loading, Loaded, LoadFailure, Saving, Saved, SaveFailure | . All state classes use Kotlin’s sealed class for exhaustive when expressions and provide extension functions with Kotlin contracts for smart casting. ",
+    "url": "/viewing-state-kmp/api/",
+    
+    "relUrl": "/api/"
+  },"7": {
+    "doc": "Home",
+    "title": "viewing-state-kmp",
+    "content": "A Kotlin Multiplatform library for managing common UI state transitions. Get Started View on GitHub . ",
+    "url": "/viewing-state-kmp/#viewing-state-kmp",
+    
+    "relUrl": "/#viewing-state-kmp"
+  },"8": {
+    "doc": "Home",
+    "title": "Overview",
+    "content": "The viewing-state-kmp package provides sealed classes to handle common view state transitions in Kotlin Multiplatform projects: . | State Class | States | Use Case | . | LoadState | Idle, Loading, Loaded, Failure | Fetching data from a remote source | . | SaveState | Idle, Saving, Saved, Failure | Persisting data to a remote source | . | MutationState | Idle, Mutating, Mutated, Failure | Editing data with original/updated tracking | . | ResourceState | Idle, Loading, Loaded, LoadFailure, Saving, Saved, SaveFailure | Combined load + save lifecycle | . ",
+    "url": "/viewing-state-kmp/#overview",
+    
+    "relUrl": "/#overview"
+  },"9": {
+    "doc": "Home",
+    "title": "Why",
+    "content": "Using these state classes simplifies managing common UI states. They centralize state logic in your ViewModel, making your Composable functions cleaner and focused solely on displaying the UI based on the current state. This leads to more predictable and maintainable code by clearly defining and handling different stages of data presentation. ",
+    "url": "/viewing-state-kmp/#why",
+    
+    "relUrl": "/#why"
+  },"10": {
+    "doc": "Home",
+    "title": "Platforms",
+    "content": ". | Android (JVM 17, minSdk 28, compileSdk 35) | iOS Arm64 | iOS Simulator Arm64 | . ",
+    "url": "/viewing-state-kmp/#platforms",
+    
+    "relUrl": "/#platforms"
+  },"11": {
+    "doc": "Home",
+    "title": "Quick Example",
+    "content": "class MyViewModel : ViewModel() { private val _state = MutableStateFlow&lt;LoadState&lt;MyData&gt;&gt;(LoadState.Idle) val state: StateFlow&lt;LoadState&lt;MyData&gt;&gt; = _state.asStateFlow() fun fetchData() { viewModelScope.launch { _state.value = LoadState.Loading try { val result = repository.fetchData() _state.value = LoadState.Loaded(result) } catch (exception: Exception) { _state.value = LoadState.Failure(exception) } } } } . @Composable fun MyScreen(viewModel: MyViewModel = viewModel()) { val state by viewModel.state.collectAsState() when (state) { is LoadState.Idle -&gt; Text(\"Click to load data.\") is LoadState.Loading -&gt; CircularProgressIndicator() is LoadState.Loaded -&gt; Text(\"Data: ${state.valueOrThrow()}\") is LoadState.Failure -&gt; Text(\"Error: ${state.exceptionOrThrow().message}\") } } . ",
+    "url": "/viewing-state-kmp/#quick-example",
+    
+    "relUrl": "/#quick-example"
+  },"12": {
+    "doc": "Home",
+    "title": "Home",
+    "content": " ",
+    "url": "/viewing-state-kmp/",
+    
+    "relUrl": "/"
+  },"13": {
+    "doc": "LoadState",
+    "title": "LoadState&lt;Value&gt;",
+    "content": "Represents the different states involved in loading data of type Value. ",
+    "url": "/viewing-state-kmp/api/load-state/#loadstatevalue",
+    
+    "relUrl": "/api/load-state/#loadstatevalue"
+  },"14": {
+    "doc": "LoadState",
+    "title": "Table of contents",
+    "content": ". | States . | Idle | Loading | Loaded&lt;Value&gt; | Failure | . | State Checks . | isIdle() | isLoading() | isLoaded() | isFailure() | . | Reactive Callbacks . | onIdle | onLoading | onLoaded | onFailure | . | Value Access . | valueOrNull() | valueOrThrow() | . | Exception Access . | exceptionOrNull() | exceptionOrThrow() | . | Transformation . | map | fold | . | . ",
+    "url": "/viewing-state-kmp/api/load-state/#table-of-contents",
+    
+    "relUrl": "/api/load-state/#table-of-contents"
+  },"15": {
+    "doc": "LoadState",
+    "title": "States",
+    "content": "Idle . Represents the idle state, before any data has been loaded. val idleState = LoadState.Idle . Loading . Represents the loading state, indicating that data is currently being loaded. val loadingState = LoadState.Loading . Loaded&lt;Value&gt; . Represents the loaded state of data. Supports the invoke() operator to access the value directly. val loadedState = LoadState.Loaded(\"Hello\") val value = loadedState() // \"Hello\" . Failure . Represents the failure state, containing an exception. Supports the invoke() operator to access the exception directly. val failureState = LoadState.Failure(RuntimeException(\"Something went wrong\")) val exception = failureState() // RuntimeException . ",
+    "url": "/viewing-state-kmp/api/load-state/#states",
+    
+    "relUrl": "/api/load-state/#states"
+  },"16": {
+    "doc": "LoadState",
+    "title": "State Checks",
+    "content": "All state check functions use Kotlin contracts for smart casting. isIdle() . val state = LoadState.Idle state.isIdle() // true . isLoading() . val state = LoadState.Loading state.isLoading() // true . isLoaded() . val state = LoadState.Loaded(Unit) state.isLoaded() // true . isFailure() . val state = LoadState.Failure(RuntimeException()) state.isFailure() // true . ",
+    "url": "/viewing-state-kmp/api/load-state/#state-checks",
+    
+    "relUrl": "/api/load-state/#state-checks"
+  },"17": {
+    "doc": "LoadState",
+    "title": "Reactive Callbacks",
+    "content": "onIdle . Executes the given block if the current state is Idle. val state = LoadState.Idle state.onIdle { println(\"Idle state reached\") } // Output: Idle state reached . onLoading . Executes the given block if the current state is Loading. val state = LoadState.Loading state.onLoading { println(\"Loading state reached\") } // Output: Loading state reached . onLoaded . Executes the given block with the loaded value if the current state is Loaded. val state = LoadState.Loaded(\"data\") state.onLoaded { value -&gt; println(\"Loaded: $value\") } // Output: Loaded: data . onFailure . Executes the given block with the exception if the current state is Failure. val state = LoadState.Failure(RuntimeException(\"error\")) state.onFailure { throwable -&gt; println(\"Failed: ${throwable.message}\") } // Output: Failed: error . ",
+    "url": "/viewing-state-kmp/api/load-state/#reactive-callbacks",
+    
+    "relUrl": "/api/load-state/#reactive-callbacks"
+  },"18": {
+    "doc": "LoadState",
+    "title": "Value Access",
+    "content": "valueOrNull() . Returns the value if Loaded, or null otherwise. LoadState.Loaded(\"value\").valueOrNull() // \"value\" LoadState.Failure(RuntimeException()).valueOrNull() // null . valueOrThrow() . Returns the value if Loaded, or throws IllegalStateException. LoadState.Loaded(\"value\").valueOrThrow() // \"value\" LoadState.Failure(RuntimeException()).valueOrThrow() // throws IllegalStateException . ",
+    "url": "/viewing-state-kmp/api/load-state/#value-access",
+    
+    "relUrl": "/api/load-state/#value-access"
+  },"19": {
+    "doc": "LoadState",
+    "title": "Exception Access",
+    "content": "exceptionOrNull() . Returns the exception if Failure, or null otherwise. LoadState.Failure(RuntimeException()).exceptionOrNull() // RuntimeException LoadState.Loaded(Unit).exceptionOrNull() // null . exceptionOrThrow() . Returns the exception if Failure, or throws IllegalStateException. LoadState.Failure(RuntimeException()).exceptionOrThrow() // RuntimeException LoadState.Loaded(Unit).exceptionOrThrow() // throws IllegalStateException . ",
+    "url": "/viewing-state-kmp/api/load-state/#exception-access",
+    
+    "relUrl": "/api/load-state/#exception-access"
+  },"20": {
+    "doc": "LoadState",
+    "title": "Transformation",
+    "content": "map . Maps the value of a Loaded state to a new value. Other states are passed through unchanged. val state = LoadState.Loaded(\"value\") val mapped = state.map { it.length } // LoadState.Loaded(5) . val state = LoadState.Idle val mapped = state.map { it.length } // LoadState.Idle . fold . Folds the state into a single value by providing handlers for each state. val state: LoadState&lt;String&gt; = LoadState.Loaded(\"value\") val result = state.fold( onIdle = { \"Idle\" }, onLoading = { \"Loading...\" }, onLoaded = { value -&gt; \"Got: $value\" }, onFailure = { error -&gt; \"Error: ${error.message}\" } ) // result = \"Got: value\" . ",
+    "url": "/viewing-state-kmp/api/load-state/#transformation",
+    
+    "relUrl": "/api/load-state/#transformation"
+  },"21": {
+    "doc": "LoadState",
+    "title": "LoadState",
+    "content": " ",
+    "url": "/viewing-state-kmp/api/load-state/",
+    
+    "relUrl": "/api/load-state/"
+  },"22": {
+    "doc": "MutationState",
+    "title": "MutationState&lt;Value&gt;",
+    "content": "Represents the different states involved in mutating data of type Value. Each state tracks both the original and updated values, providing granular control over the mutation lifecycle. ",
+    "url": "/viewing-state-kmp/api/mutation-state/#mutationstatevalue",
+    
+    "relUrl": "/api/mutation-state/#mutationstatevalue"
+  },"23": {
+    "doc": "MutationState",
+    "title": "Table of contents",
+    "content": ". | States . | Idle&lt;Value&gt; | Mutating&lt;Value&gt; | Mutated&lt;Value&gt; | Failure&lt;Value&gt; | . | State Checks . | isIdle() | isMutating() | isMutated() | isFailure() | . | Reactive Callbacks . | onIdle | onMutating | onMutated | onFailure | . | Value Access . | activeValue() | attemptedValue() | . | Exception Access . | exceptionOrNull() | . | . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#table-of-contents",
+    
+    "relUrl": "/api/mutation-state/#table-of-contents"
+  },"24": {
+    "doc": "MutationState",
+    "title": "States",
+    "content": "Idle&lt;Value&gt; . Represents the idle state, before any mutation has been initiated. val idleState = MutationState.Idle(UserProfile(\"Alice\")) . Mutating&lt;Value&gt; . Represents the mutating state, indicating that a mutation is in progress. Tracks both the original and updated values. val mutatingState = MutationState.Mutating( original = UserProfile(\"Alice\"), updated = UserProfile(\"Bob\") ) // Convenience constructor when original == updated val mutatingState = MutationState.Mutating(UserProfile(\"Alice\")) . Mutated&lt;Value&gt; . Represents the mutated state, indicating the mutation completed successfully. val mutatedState = MutationState.Mutated( original = UserProfile(\"Alice\"), updated = UserProfile(\"Bob\") ) // Convenience constructor when original == updated val mutatedState = MutationState.Mutated(UserProfile(\"Bob\")) . Failure&lt;Value&gt; . Represents the failure state, containing the original value, the attempted update, and the exception. val failureState = MutationState.Failure( original = UserProfile(\"Alice\"), updated = UserProfile(\"Bob\"), exception = RuntimeException(\"Network error\") ) // Convenience constructor when original == updated val failureState = MutationState.Failure( value = UserProfile(\"Alice\"), exception = RuntimeException(\"Network error\") ) . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#states",
+    
+    "relUrl": "/api/mutation-state/#states"
+  },"25": {
+    "doc": "MutationState",
+    "title": "State Checks",
+    "content": "All state check functions use Kotlin contracts for smart casting. isIdle() . MutationState.Idle(Unit).isIdle() // true . isMutating() . MutationState.Mutating(original = Unit, updated = Unit).isMutating() // true . isMutated() . MutationState.Mutated(original = Unit, updated = Unit).isMutated() // true . isFailure() . MutationState.Failure(original = Unit, updated = Unit, exception = RuntimeException()).isFailure() // true . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#state-checks",
+    
+    "relUrl": "/api/mutation-state/#state-checks"
+  },"26": {
+    "doc": "MutationState",
+    "title": "Reactive Callbacks",
+    "content": "onIdle . MutationState.Idle(\"value\").onIdle { value -&gt; println(\"Idle with: $value\") } // Output: Idle with: value . onMutating . MutationState.Mutating(original = \"old\", updated = \"new\").onMutating { original, updated -&gt; println(\"Mutating from $original to $updated\") } // Output: Mutating from old to new . onMutated . MutationState.Mutated(original = \"old\", updated = \"new\").onMutated { original, updated -&gt; println(\"Mutated from $original to $updated\") } // Output: Mutated from old to new . onFailure . MutationState.Failure( original = \"old\", updated = \"new\", exception = RuntimeException(\"error\") ).onFailure { original, updated, exception -&gt; println(\"Failed to mutate from $original to $updated: ${exception.message}\") } // Output: Failed to mutate from old to new: error . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#reactive-callbacks",
+    
+    "relUrl": "/api/mutation-state/#reactive-callbacks"
+  },"27": {
+    "doc": "MutationState",
+    "title": "Value Access",
+    "content": "activeValue() . Returns the current truth based on the state: . | State | Returns | . | Idle | value | . | Mutating | original (mutation not confirmed yet) | . | Mutated | updated (mutation succeeded) | . | Failure | original (mutation failed, reverted) | . MutationState.Idle(\"initial\").activeValue() // \"initial\" MutationState.Mutating(original = \"current\", updated = \"target\").activeValue() // \"current\" MutationState.Mutated(original = \"old\", updated = \"new\").activeValue() // \"new\" MutationState.Failure(original = \"current\", updated = \"failed\", exception = RuntimeException()).activeValue() // \"current\" . attemptedValue() . Returns what was or is being changed to: . | State | Returns | . | Idle | value | . | Mutating | updated | . | Mutated | updated | . | Failure | updated | . MutationState.Idle(\"initial\").attemptedValue() // \"initial\" MutationState.Mutating(original = \"current\", updated = \"target\").attemptedValue() // \"target\" MutationState.Mutated(original = \"old\", updated = \"new\").attemptedValue() // \"new\" MutationState.Failure(original = \"current\", updated = \"failed\", exception = RuntimeException()).attemptedValue() // \"failed\" . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#value-access",
+    
+    "relUrl": "/api/mutation-state/#value-access"
+  },"28": {
+    "doc": "MutationState",
+    "title": "Exception Access",
+    "content": "exceptionOrNull() . Returns the exception if Failure, or null otherwise. MutationState.Failure(original = Unit, updated = Unit, exception = RuntimeException()).exceptionOrNull() // RuntimeException MutationState.Mutated(original = Unit, updated = Unit).exceptionOrNull() // null . ",
+    "url": "/viewing-state-kmp/api/mutation-state/#exception-access",
+    
+    "relUrl": "/api/mutation-state/#exception-access"
+  },"29": {
+    "doc": "MutationState",
+    "title": "MutationState",
+    "content": " ",
+    "url": "/viewing-state-kmp/api/mutation-state/",
+    
+    "relUrl": "/api/mutation-state/"
+  },"30": {
+    "doc": "ResourceState",
+    "title": "ResourceState&lt;Value&gt;",
+    "content": "A comprehensive state machine that combines loading and saving operations into a single unified type. Ideal for screens that need to fetch data and then allow edits. ",
+    "url": "/viewing-state-kmp/api/resource-state/#resourcestatevalue",
+    
+    "relUrl": "/api/resource-state/#resourcestatevalue"
+  },"31": {
+    "doc": "ResourceState",
+    "title": "Table of contents",
+    "content": ". | State Diagram | States . | Idle | Loading | Loaded&lt;Value&gt; | LoadFailure | Saving&lt;Value&gt; | Saved&lt;Value&gt; | SaveFailure&lt;Value&gt; | . | State Checks . | isIdle() | isLoading() | isLoaded() | isLoadFailure() | isSaving() | isSaved() | isSaveFailure() | . | Reactive Callbacks . | onIdle | onLoading | onLoaded | onLoadFailure | onSaving | onSaved | onSaveFailure | . | Value Access . | activeValue() | attemptedValue() | . | Exception Access . | exceptionOrNull() | . | Transformation . | fold | . | . ",
+    "url": "/viewing-state-kmp/api/resource-state/#table-of-contents",
+    
+    "relUrl": "/api/resource-state/#table-of-contents"
+  },"32": {
+    "doc": "ResourceState",
+    "title": "State Diagram",
+    "content": "Idle -&gt; Loading -&gt; Loaded -&gt; Saving -&gt; Saved | | v v v LoadFailure SaveFailure Saving (again) . ",
+    "url": "/viewing-state-kmp/api/resource-state/#state-diagram",
+    
+    "relUrl": "/api/resource-state/#state-diagram"
+  },"33": {
+    "doc": "ResourceState",
+    "title": "States",
+    "content": "Idle . Represents the idle state, before any operation has been initiated. val idleState = ResourceState.Idle . Loading . Represents the loading state, indicating that data is currently being fetched. val loadingState = ResourceState.Loading . Loaded&lt;Value&gt; . Represents the successful state of loading data. val loadedState = ResourceState.Loaded(\"value\") . LoadFailure . Represents the failure state of loading data, containing an exception. val loadFailureState = ResourceState.LoadFailure(RuntimeException()) . Saving&lt;Value&gt; . Represents the saving state, indicating that a mutation is currently being persisted. Tracks both original and updated values. val savingState = ResourceState.Saving(original = \"old\", updated = \"new\") // Convenience constructor when original == updated val savingState = ResourceState.Saving(\"value\") . Saved&lt;Value&gt; . Represents the successful state of saving data. val savedState = ResourceState.Saved(original = \"old\", updated = \"new\") // Convenience constructor when original == updated val savedState = ResourceState.Saved(\"value\") . SaveFailure&lt;Value&gt; . Represents the failure state of saving data, containing an exception. val saveFailureState = ResourceState.SaveFailure( original = \"old\", updated = \"new\", exception = RuntimeException() ) // Convenience constructor when original == updated val saveFailureState = ResourceState.SaveFailure( value = \"value\", exception = RuntimeException() ) . ",
+    "url": "/viewing-state-kmp/api/resource-state/#states",
+    
+    "relUrl": "/api/resource-state/#states"
+  },"34": {
+    "doc": "ResourceState",
+    "title": "State Checks",
+    "content": "All state check functions use Kotlin contracts for smart casting. isIdle() . ResourceState.Idle.isIdle() // true . isLoading() . ResourceState.Loading.isLoading() // true . isLoaded() . ResourceState.Loaded(\"value\").isLoaded() // true . isLoadFailure() . ResourceState.LoadFailure(RuntimeException()).isLoadFailure() // true . isSaving() . ResourceState.Saving(original = \"old\", updated = \"new\").isSaving() // true . isSaved() . ResourceState.Saved(original = \"old\", updated = \"new\").isSaved() // true . isSaveFailure() . ResourceState.SaveFailure( original = \"old\", updated = \"new\", exception = RuntimeException() ).isSaveFailure() // true . ",
+    "url": "/viewing-state-kmp/api/resource-state/#state-checks",
+    
+    "relUrl": "/api/resource-state/#state-checks"
+  },"35": {
+    "doc": "ResourceState",
+    "title": "Reactive Callbacks",
+    "content": "onIdle . ResourceState.Idle.onIdle { println(\"Idle\") } . onLoading . ResourceState.Loading.onLoading { println(\"Loading...\") } . onLoaded . ResourceState.Loaded(\"value\").onLoaded { value -&gt; println(\"Loaded: $value\") } . onLoadFailure . ResourceState.LoadFailure(RuntimeException(\"error\")).onLoadFailure { exception -&gt; println(\"Load failed: ${exception.message}\") } . onSaving . ResourceState.Saving(original = \"old\", updated = \"new\").onSaving { original, updated -&gt; println(\"Saving: $original -&gt; $updated\") } . onSaved . ResourceState.Saved(original = \"old\", updated = \"new\").onSaved { original, updated -&gt; println(\"Saved: $original -&gt; $updated\") } . onSaveFailure . ResourceState.SaveFailure( original = \"old\", updated = \"new\", exception = RuntimeException(\"error\") ).onSaveFailure { original, updated, exception -&gt; println(\"Save failed: ${exception.message}\") } . ",
+    "url": "/viewing-state-kmp/api/resource-state/#reactive-callbacks",
+    
+    "relUrl": "/api/resource-state/#reactive-callbacks"
+  },"36": {
+    "doc": "ResourceState",
+    "title": "Value Access",
+    "content": "activeValue() . Returns the current truth based on the state. Returns null for states without data. | State | Returns | . | Idle | null | . | Loading | null | . | Loaded | value | . | LoadFailure | null | . | Saving | original | . | Saved | updated | . | SaveFailure | original | . ResourceState.Idle.activeValue() // null ResourceState.Loaded(\"value\").activeValue() // \"value\" ResourceState.Saving(original = \"old\", updated = \"new\").activeValue() // \"old\" ResourceState.Saved(original = \"old\", updated = \"new\").activeValue() // \"new\" ResourceState.SaveFailure(original = \"old\", updated = \"new\", exception = RuntimeException()).activeValue() // \"old\" . attemptedValue() . Returns what was or is being changed to. Returns null for states without data. | State | Returns | . | Idle | null | . | Loading | null | . | Loaded | value | . | LoadFailure | null | . | Saving | updated | . | Saved | updated | . | SaveFailure | updated | . ResourceState.Idle.attemptedValue() // null ResourceState.Loaded(\"value\").attemptedValue() // \"value\" ResourceState.Saving(original = \"old\", updated = \"new\").attemptedValue() // \"new\" ResourceState.Saved(original = \"old\", updated = \"new\").attemptedValue() // \"new\" ResourceState.SaveFailure(original = \"old\", updated = \"new\", exception = RuntimeException()).attemptedValue() // \"new\" . ",
+    "url": "/viewing-state-kmp/api/resource-state/#value-access",
+    
+    "relUrl": "/api/resource-state/#value-access"
+  },"37": {
+    "doc": "ResourceState",
+    "title": "Exception Access",
+    "content": "exceptionOrNull() . Returns the exception from any failure state (LoadFailure or SaveFailure), or null otherwise. ResourceState.LoadFailure(RuntimeException()).exceptionOrNull() // RuntimeException ResourceState.SaveFailure(original = \"old\", updated = \"new\", exception = RuntimeException()).exceptionOrNull() // RuntimeException ResourceState.Loaded(\"value\").exceptionOrNull() // null . ",
+    "url": "/viewing-state-kmp/api/resource-state/#exception-access",
+    
+    "relUrl": "/api/resource-state/#exception-access"
+  },"38": {
+    "doc": "ResourceState",
+    "title": "Transformation",
+    "content": "fold . Folds the state into a single value by providing handlers for each state. val state: ResourceState&lt;String&gt; = ResourceState.Loaded(\"value\") val result = state.fold( onIdle = { \"Idle\" }, onLoading = { \"Loading...\" }, onLoaded = { value -&gt; \"Loaded: $value\" }, onLoadFailure = { exception -&gt; \"Load failed: ${exception.message}\" }, onSaving = { original, updated -&gt; \"Saving: $original -&gt; $updated\" }, onSaved = { original, updated -&gt; \"Saved: $original -&gt; $updated\" }, onSaveFailure = { original, updated, exception -&gt; \"Save failed: ${exception.message}\" } ) // result = \"Loaded: value\" . ",
+    "url": "/viewing-state-kmp/api/resource-state/#transformation",
+    
+    "relUrl": "/api/resource-state/#transformation"
+  },"39": {
+    "doc": "ResourceState",
+    "title": "ResourceState",
+    "content": " ",
+    "url": "/viewing-state-kmp/api/resource-state/",
+    
+    "relUrl": "/api/resource-state/"
+  },"40": {
+    "doc": "SaveState",
+    "title": "SaveState&lt;Value&gt;",
+    "content": "Represents the different states involved in saving data of type Value. Every state (except Idle) carries the current value, ensuring you always have access to the data being operated on. ",
+    "url": "/viewing-state-kmp/api/save-state/#savestatevalue",
+    
+    "relUrl": "/api/save-state/#savestatevalue"
+  },"41": {
+    "doc": "SaveState",
+    "title": "Table of contents",
+    "content": ". | States . | Idle | Saving&lt;Value&gt; | Saved&lt;Value&gt; | Failure&lt;Value&gt; | . | State Checks . | isIdle() | isSaving() | isSaved() | isFailure() | . | Reactive Callbacks . | onIdle | onSaving | onSaved | onFailure | . | Exception Access . | exceptionOrNull() | exceptionOrThrow() | . | Transformation . | map | fold | . | . ",
+    "url": "/viewing-state-kmp/api/save-state/#table-of-contents",
+    
+    "relUrl": "/api/save-state/#table-of-contents"
+  },"42": {
+    "doc": "SaveState",
+    "title": "States",
+    "content": "Idle . Represents the idle state, before any save operation has been initiated. val idleState = SaveState.Idle . Saving&lt;Value&gt; . Represents the saving state, indicating that data is currently being stored. Supports the invoke() operator. val savingState = SaveState.Saving(\"value\") val value = savingState() // \"value\" . Saved&lt;Value&gt; . Represents the saved state of data. Supports the invoke() operator. val savedState = SaveState.Saved(\"value\") val value = savedState() // \"value\" . Failure&lt;Value&gt; . Represents the failure state, containing the value and an exception. val failureState = SaveState.Failure(\"value\", RuntimeException()) . ",
+    "url": "/viewing-state-kmp/api/save-state/#states",
+    
+    "relUrl": "/api/save-state/#states"
+  },"43": {
+    "doc": "SaveState",
+    "title": "State Checks",
+    "content": "All state check functions use Kotlin contracts for smart casting. isIdle() . SaveState.Idle.isIdle() // true . isSaving() . SaveState.Saving(\"value\").isSaving() // true . isSaved() . SaveState.Saved(\"value\").isSaved() // true . isFailure() . SaveState.Failure(\"value\", RuntimeException()).isFailure() // true . ",
+    "url": "/viewing-state-kmp/api/save-state/#state-checks",
+    
+    "relUrl": "/api/save-state/#state-checks"
+  },"44": {
+    "doc": "SaveState",
+    "title": "Reactive Callbacks",
+    "content": "onIdle . SaveState.Idle.onIdle { println(\"Idle\") } // Output: Idle . onSaving . SaveState.Saving(\"value\").onSaving { value -&gt; println(\"Saving: $value\") } // Output: Saving: value . onSaved . SaveState.Saved(\"value\").onSaved { value -&gt; println(\"Saved: $value\") } // Output: Saved: value . onFailure . SaveState.Failure(\"value\", RuntimeException(\"error\")).onFailure { value, throwable -&gt; println(\"Failed to save $value: ${throwable.message}\") } // Output: Failed to save value: error . ",
+    "url": "/viewing-state-kmp/api/save-state/#reactive-callbacks",
+    
+    "relUrl": "/api/save-state/#reactive-callbacks"
+  },"45": {
+    "doc": "SaveState",
+    "title": "Exception Access",
+    "content": "exceptionOrNull() . Returns the exception if Failure, or null otherwise. SaveState.Failure(\"value\", RuntimeException()).exceptionOrNull() // RuntimeException SaveState.Saved(\"value\").exceptionOrNull() // null . exceptionOrThrow() . Returns the exception if Failure, or throws IllegalStateException. SaveState.Failure(\"value\", RuntimeException()).exceptionOrThrow() // RuntimeException SaveState.Saved(\"value\").exceptionOrThrow() // throws IllegalStateException . ",
+    "url": "/viewing-state-kmp/api/save-state/#exception-access",
+    
+    "relUrl": "/api/save-state/#exception-access"
+  },"46": {
+    "doc": "SaveState",
+    "title": "Transformation",
+    "content": "map . Maps the value of the state to a new value. Idle is passed through unchanged. SaveState.Saving(\"value\").map { it.length } // SaveState.Saving(5) SaveState.Saved(\"value\").map { it.length } // SaveState.Saved(5) SaveState.Failure(\"value\", RuntimeException()).map { it.length } // SaveState.Failure(5, ...) . fold . Folds the state into a single value by providing handlers for each state. val state: SaveState&lt;String&gt; = SaveState.Saved(\"value\") val result = state.fold( onIdle = { \"Idle\" }, onSaving = { value -&gt; \"Saving: $value\" }, onSaved = { value -&gt; \"Saved: $value\" }, onFailure = { value, error -&gt; \"Failed: ${error.message}\" } ) // result = \"Saved: value\" . ",
+    "url": "/viewing-state-kmp/api/save-state/#transformation",
+    
+    "relUrl": "/api/save-state/#transformation"
+  },"47": {
+    "doc": "SaveState",
+    "title": "SaveState",
+    "content": " ",
+    "url": "/viewing-state-kmp/api/save-state/",
+    
+    "relUrl": "/api/save-state/"
+  }
+}
