@@ -17,12 +17,12 @@ nav_order: 2
 
 ## Installation
 
-Add the JitPack repository to your `settings.gradle.kts`:
+Add the Maven Central repository to your `settings.gradle.kts` (if not already present):
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
-        maven { url = uri("https://jitpack.io") }
+        mavenCentral()
     }
 }
 ```
@@ -30,13 +30,7 @@ dependencyResolutionManagement {
 Then add the dependency to your `build.gradle.kts`:
 
 ```kotlin
-implementation("com.github.felipearpa:viewing-state-kmp:main-SNAPSHOT")
-```
-
-Or use a specific tag version:
-
-```kotlin
-implementation("com.github.felipearpa:viewing-state-kmp:<tag>")
+implementation("com.felipearpa:viewing-state:1.0.0")
 ```
 
 ## Basic Usage with LoadState
